@@ -36,7 +36,7 @@ export const useProjects = () => useQuery({ queryKey: qk.projects, queryFn: () =
 const invalidateWork = (qc: QueryClient) =>
   Promise.all([qc.invalidateQueries({ queryKey: ["tasks"] }), qc.invalidateQueries({ queryKey: qk.today }), qc.invalidateQueries({ queryKey: qk.boards }), qc.invalidateQueries({ queryKey: qk.projects })]);
 
-export interface NewTask { boardId: string; columnId?: string; title: string; description?: string; priority?: number; due?: string | null; tags?: string[]; checklist?: { text: string; done?: boolean }[] }
+export interface NewTask { boardId: string; columnId?: string; title: string; description?: string; priority?: number; isBug?: boolean; due?: string | null; tags?: string[]; checklist?: { text: string; done?: boolean }[] }
 export function useCreateTask() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (t: NewTask) => api<Task>("/tasks", { method: "POST", body: t }), onSettled: () => invalidateWork(qc) });
@@ -44,7 +44,7 @@ export function useCreateTask() {
 export function useUpdateTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: { id: string; title?: string; description?: string; priority?: number; due?: string | null; columnId?: string; tags?: string[]; checklist?: { id?: string; text: string; done: boolean }[] }) =>
+    mutationFn: ({ id, ...patch }: { id: string; title?: string; description?: string; priority?: number; isBug?: boolean; due?: string | null; columnId?: string; tags?: string[]; checklist?: { id?: string; text: string; done: boolean }[] }) =>
       api<Task>(`/tasks/${id}`, { method: "PATCH", body: patch }),
     onSettled: () => invalidateWork(qc),
   });
@@ -209,8 +209,4 @@ export function useSendCopilot() {
     mutationFn: (message: string) => api<CopilotReply>("/copilot", { method: "POST", body: { message } }),
     onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: qk.copilot }), invalidateWork(qc)]),
   });
-}
-export function useResetCopilot() {
-  const qc = useQueryClient();
-  return useMutation({ mutationFn: () => api<CopilotUsage>("/copilot/usage", { method: "DELETE" }), onSettled: () => qc.invalidateQueries({ queryKey: qk.copilot }) });
 }

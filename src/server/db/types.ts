@@ -3,7 +3,7 @@ export interface BoardsTable { id: string; name: string; key: string; color: str
 export interface ColumnsTable { id: string; board_id: string; name: string; color: string; is_done: number; position: number }
 export interface TasksTable {
   id: string; board_id: string; column_id: string; number: number; title: string; description: string
-  priority: number; due: string | null; done_at: string | null; prev_column_id: string | null
+  priority: number; is_bug: number; due: string | null; done_at: string | null; prev_column_id: string | null
   position: number; created_at: string; updated_at: string
 }
 export interface TaskTagsTable { task_id: string; tag: string }

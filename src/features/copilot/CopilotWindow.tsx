@@ -1,5 +1,5 @@
 "use client";
-import { Bot, Maximize2, Minimize2, Minus, RotateCcw, SendHorizonal, X, ArrowUpRight, ListChecks, Plus } from "lucide-react";
+import { Bot, Maximize2, Minimize2, Minus, SendHorizonal, X, ArrowUpRight, ListChecks, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { Dot } from "@/components/common/Dot";
 import { relativeDay, shortDate } from "@/lib/dates";
-import { useBoards, useCopilot, useResetCopilot, useSendCopilot } from "@/lib/queries";
+import { useBoards, useCopilot, useSendCopilot } from "@/lib/queries";
 import { usd } from "@/lib/text";
 import type { CopilotCard } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,6 @@ export function CopilotWindow() {
   const { data } = useCopilot();
   const { data: boards } = useBoards();
   const send = useSendCopilot();
-  const reset = useResetCopilot();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [seeded, setSeeded] = useState(false);
   const [text, setText] = useState("");
@@ -139,7 +138,6 @@ export function CopilotWindow() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="tabular-nums" title="Estimativa: ~4 caracteres por token + 64 do prompt de sistema">entrada {n(usage?.tokensIn ?? 0)} · saída {n(usage?.tokensOut ?? 0)} · ≈ {usd(usage?.costUsd ?? 0)}</span>
-                    <Button type="button" variant="ghost" size="xs" onClick={() => { reset.mutate(undefined, { onSuccess: () => { setMsgs([]); toast("Contador zerado"); } }); }}><RotateCcw strokeWidth={1.5} />Zerar</Button>
                   </div>
                 </div>
               );

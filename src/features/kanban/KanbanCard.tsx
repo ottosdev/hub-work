@@ -1,7 +1,7 @@
 "use client";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarDays, ListChecks } from "lucide-react";
+import { Bug, CalendarDays, ListChecks } from "lucide-react";
 import { PriorityBars } from "@/components/common/PriorityBars";
 import { Tag } from "@/components/common/Tags";
 import { Progress } from "@/components/ui/progress";
@@ -17,7 +17,10 @@ export function CardBody({ task, dim, lift }: { task: Task; dim?: boolean; lift?
   return (
     <div className={cn("rounded-lg border border-line bg-surface p-3 text-left transition-[opacity,border-color]", dim && "opacity-[0.32]", lift ? "border-line-strong shadow-lift" : "hover:border-line-strong")}>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-meta text-ink-muted">{task.key}</span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-meta text-ink-muted">
+          {task.key}
+          {task.isBug && <Tag className="gap-1 font-sans"><Bug className="size-3 stroke-[1.5]" />Bug</Tag>}
+        </span>
         <PriorityBars priority={task.priority} />
       </div>
       <p className={cn("mt-1 text-body-sm font-medium text-ink", task.doneAt && "text-ink-muted line-through decoration-ink-subtle")}>{task.title}</p>

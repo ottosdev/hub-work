@@ -1,6 +1,6 @@
 # Work Hub
 
-Hub de trabalho local para uma pessoa só: **Hoje**, **Projetos**, **Kanban**, **Snippets & Comandos**, **Stand-up Log**, **Cofre** e um **Copilot** simulado. Português (pt-BR), tema claro e escuro, persistência em SQLite (pronto para Postgres).
+Hub de trabalho local para uma pessoa só: **Hoje**, **Projetos**, **Kanban**, **Snippets & Comandos**, **Stand-up Log**, **Cofre** e um **Copilot** (simulado por padrão, ou real via GitHub Models). Português (pt-BR), tema claro e escuro, persistência em SQLite (pronto para Postgres).
 
 ## Subir
 
@@ -45,7 +45,7 @@ src/server/db           client (SQLite|Postgres), migrations, seed
 src/server/repositories interfaces + implementações Kysely, getRepositories()
 src/server/services     today, stand-up
 src/server/vault        scrypt + AES-256-GCM, sessão em memória
-src/server/copilot      CopilotProvider (MockProvider hoje; COPILOT_PROVIDER escolhe)
+src/server/copilot      CopilotProvider (mock ou github; COPILOT_PROVIDER escolhe)
 src/features/*          telas por feature
 src/components/{ui,common,shell}   shadcn customizado, componentes próprios, shell
 src/lib                 datas pt-BR, acentos, clipboard, queries (TanStack Query)
@@ -78,7 +78,31 @@ Atalhos de uma letra são ignorados dentro de campos de texto.
 
 ## Copilot
 
-`POST /api/copilot` com `MockProvider` (sem rede): **Criar atividade** (grava no banco; entende acentos, “amanhã”, “urgente”, “no WEB”) e **Ler resumo** (usa o mesmo cálculo de `/api/today`). Contador em `copilot_usage`: ~4 caracteres por token + 64 tokens de prompt de sistema; US$ 0,15/1M entrada e US$ 0,60/1M saída; botão **Zerar**. Para um provedor real, implemente `CopilotProvider` e escolha por `COPILOT_PROVIDER`.
+`POST /api/copilot` com dois provedores, escolhidos por `COPILOT_PROVIDER`:
+
+- `mock` (padrão): sem rede. **Criar atividade** (grava no banco; entende acentos, “amanhã”, “urgente”, “no WEB”) e **Ler resumo** (usa o mesmo cálculo de `/api/today`).
+- `github`: usa o **GitHub Models** (gratuito, com limite de uso) com o seu token. Mesmas duas ações.
+
+O contador de tokens (`copilot_usage`) é só informativo: ~4 caracteres por token + 64 tokens de prompt de sistema. Não há botão para zerar; o limite real é renovado pelo próprio GitHub.
+
+### Ligar o Copilot com a chave do GitHub
+
+1. Entre em https://github.com/settings/personal-access-tokens e clique em **Generate new token** (token *fine-grained*).
+2. Dê um nome (ex.: `work-hub`), escolha uma validade e deixe **Repository access** em *Public repositories (read-only)*. O Copilot não acessa repositórios.
+3. Em **Account permissions**, ache **Models** e marque **Read-only** (é a permissão `models:read`). Clique em **Generate token** e copie o valor (`github_pat_...`). Ele só aparece uma vez.
+4. Na raiz do projeto, crie o `.env` se ainda não existir (`cp .env.example .env`) e preencha:
+
+   ```env
+   COPILOT_PROVIDER=github
+   GITHUB_TOKEN=github_pat_...
+   # opcional; padrão openai/gpt-4o-mini
+   # COPILOT_MODEL=openai/gpt-4o-mini
+   ```
+
+5. Reinicie o servidor (`Ctrl+C` e `npm run dev`). O `.env` só é lido na inicialização.
+6. Abra o Copilot (`Ctrl/⌘ + Shift + K`) e peça, por exemplo, “criar atividade revisar logs amanhã”.
+
+Se aparecer **GITHUB_TOKEN não configurado**, o `.env` não foi lido (confira o nome do arquivo e reinicie). Se aparecer erro de autorização, o token não tem a permissão **Models: Read** ou expirou. O `.env` está no `.gitignore`; nunca coloque o token no código nem no git.
 
 ## Checagem dos dois temas
 

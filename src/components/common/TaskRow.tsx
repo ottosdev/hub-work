@@ -1,4 +1,5 @@
 "use client";
+import { Bug } from "lucide-react";
 import Link from "next/link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { relativeDay } from "@/lib/dates";
@@ -15,6 +16,7 @@ export function TaskRow({ task, today, onToggle }: { task: TaskWithBoard; today:
       <Link href={`/quadros/${task.boardId}?tarefa=${task.id}`} className="min-w-0 flex-1 truncate text-body text-ink hover:underline underline-offset-2">
         {task.title}
       </Link>
+      {task.isBug && <Bug className="size-3.5 shrink-0 stroke-[1.5] text-ink-2" aria-label="Bug" />}
       <PriorityBars priority={task.priority} />
       <span className="flex w-[76px] shrink-0 items-center gap-1.5 font-mono text-meta text-ink-muted">
         <Dot color={task.boardColor} />

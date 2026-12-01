@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Trash2, X } from "lucide-react";
+import { Bug, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DueField } from "@/components/common/DueField";
@@ -16,14 +16,14 @@ import { useCreateTask, useDeleteTask, useUpdateTask } from "@/lib/queries";
 import type { Board, Task } from "@/lib/types";
 
 interface Draft {
-  title: string; description: string; columnId: string; priority: number; due: string | null; tags: string[];
+  title: string; description: string; columnId: string; priority: number; isBug: boolean; due: string | null; tags: string[];
   checklist: { id?: string; text: string; done: boolean }[];
 }
 const fromTask = (t: Task): Draft => ({
-  title: t.title, description: t.description, columnId: t.columnId, priority: t.priority, due: t.due, tags: t.tags,
+  title: t.title, description: t.description, columnId: t.columnId, priority: t.priority, isBug: t.isBug, due: t.due, tags: t.tags,
   checklist: t.checklist.map((c) => ({ id: c.id, text: c.text, done: c.done })),
 });
-const empty = (columnId: string): Draft => ({ title: "", description: "", columnId, priority: 2, due: null, tags: [], checklist: [] });
+const empty = (columnId: string): Draft => ({ title: "", description: "", columnId, priority: 2, isBug: false, due: null, tags: [], checklist: [] });
 
 /** `task` = editar; `null` + `columnId` = criar. */
 export function TaskSheet({ board, task, creatingIn, open, onClose }: { board: Board; task: Task | null; creatingIn: string | null; open: boolean; onClose: () => void }) {
@@ -67,7 +67,7 @@ export function TaskSheet({ board, task, creatingIn, open, onClose }: { board: B
     const pendingTag = tagText.trim();
     const tags = pendingTag && !draft.tags.includes(pendingTag) ? [...draft.tags, pendingTag] : draft.tags;
     const checklist = newItem.trim() ? [...draft.checklist, { text: newItem.trim(), done: false }] : draft.checklist;
-    const body = { title: draft.title.trim(), description: draft.description, columnId: draft.columnId, priority: draft.priority, due: draft.due, tags, checklist };
+    const body = { title: draft.title.trim(), description: draft.description, columnId: draft.columnId, priority: draft.priority, isBug: draft.isBug, due: draft.due, tags, checklist };
     if (task) {
       update.mutate({ id: task.id, ...body }, { onSuccess: () => { toast(`${task.key} salva`); onClose(); }, onError: (e) => toast.error(e.message) });
     } else {
@@ -112,6 +112,10 @@ export function TaskSheet({ board, task, creatingIn, open, onClose }: { board: B
             </Field>
           </div>
           <Field label="Prazo"><DueField value={draft.due} onChange={(due) => setDraft({ ...draft, due })} /></Field>
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-body-sm text-ink">
+            <Checkbox checked={draft.isBug} onCheckedChange={(v) => setDraft({ ...draft, isBug: v === true })} />
+            <Bug className="size-3.5 stroke-[1.5] text-ink-2" />É um bug
+          </label>
 
           <Field label="Tags" htmlFor="t-tag">
             <div className="flex flex-wrap items-center gap-1.5">

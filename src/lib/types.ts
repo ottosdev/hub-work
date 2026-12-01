@@ -6,7 +6,7 @@ export interface Board { id: string; name: string; key: string; color: string; p
 export interface ChecklistItem { id: string; text: string; done: boolean; position: number }
 export interface Task {
   id: string; boardId: string; columnId: string; number: number; key: string
-  title: string; description: string; priority: Priority; due: string | null
+  title: string; description: string; priority: Priority; isBug: boolean; due: string | null
   doneAt: string | null; prevColumnId: string | null; position: number
   createdAt: string; updatedAt: string; tags: string[]; checklist: ChecklistItem[]
 }

@@ -101,7 +101,7 @@ export async function seed(db: DB, now = new Date()): Promise<void> {
         const done = t.col === 3;
         await trx.insertInto("tasks").values({
           id: tid, board_id: boardId, column_id: colIds[t.col], number: number++, title: t.title, description: t.desc ?? "",
-          priority: t.p, due: t.due === null ? null : addDays(today, t.due),
+          priority: t.p, is_bug: 0, due: t.due === null ? null : addDays(today, t.due),
           done_at: done ? day(t.doneOffset ?? 0, 11) : null, prev_column_id: done ? colIds[1] : null,
           position: pos[t.col], created_at: day(-14), updated_at: day(0, 8),
         }).execute();

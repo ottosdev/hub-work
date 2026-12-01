@@ -3,11 +3,11 @@ import type {
 } from "@/lib/types";
 
 export interface TaskInput {
-  boardId: string; columnId?: string; title: string; description?: string; priority?: number
+  boardId: string; columnId?: string; title: string; description?: string; priority?: number; isBug?: boolean
   due?: string | null; tags?: string[]; checklist?: { text: string; done?: boolean }[]
 }
 export interface TaskPatch {
-  title?: string; description?: string; priority?: number; due?: string | null; columnId?: string
+  title?: string; description?: string; priority?: number; isBug?: boolean; due?: string | null; columnId?: string
   tags?: string[]; checklist?: { id?: string; text: string; done: boolean }[]
 }
 export interface MoveInput { columnId: string; beforeId?: string; afterId?: string }

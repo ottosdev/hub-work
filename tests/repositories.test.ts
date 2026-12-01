@@ -70,6 +70,15 @@ describe("tasks", () => {
     expect(back.columnId).toBe(api.columns[1].id);
   });
 
+  it("marca e desmarca bug na criação e na edição", async () => {
+    const [api] = await repos.boards.list();
+    const t = await repos.tasks.create({ boardId: api.id, title: "Quebrou", isBug: true });
+    expect(t.isBug).toBe(true);
+    expect((await repos.tasks.create({ boardId: api.id, title: "Normal" })).isBug).toBe(false);
+    expect((await repos.tasks.update(t.id, { isBug: false }))!.isBug).toBe(false);
+    expect((await repos.tasks.update(t.id, { title: "Ainda" }))!.isBug).toBe(false);
+  });
+
   it("atualiza tags e checklist e exclui em cascata", async () => {
     const [api] = await repos.boards.list();
     const t = await repos.tasks.create({ boardId: api.id, title: "Editar" });

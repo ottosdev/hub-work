@@ -25,7 +25,7 @@ async function hydrate(q: Q, rows: TasksTable[]): Promise<Task[]> {
   return rows.map((r) => ({
     id: r.id, boardId: r.board_id, columnId: r.column_id, number: r.number,
     key: `${keyMap.get(r.board_id) ?? "?"}-${r.number}`,
-    title: r.title, description: r.description, priority: clampPriority(r.priority) as Priority, due: r.due,
+    title: r.title, description: r.description, priority: clampPriority(r.priority) as Priority, isBug: bool(r.is_bug), due: r.due,
     doneAt: r.done_at, prevColumnId: r.prev_column_id, position: r.position,
     createdAt: r.created_at, updatedAt: r.updated_at,
     tags: (tagMap.get(r.id) ?? []).map((t) => t.tag),
@@ -95,7 +95,7 @@ export class KyselyTaskRepository implements TaskRepository {
       const taskId = uid();
       await trx.insertInto("tasks").values({
         id: taskId, board_id: input.boardId, column_id: col.id, number, title: input.title,
-        description: input.description ?? "", priority: clampPriority(input.priority), due: input.due ?? null,
+        description: input.description ?? "", priority: clampPriority(input.priority), is_bug: int(!!input.isBug), due: input.due ?? null,
         done_at: bool(col.is_done) ? now : null, prev_column_id: null,
         position: last ? last.position + 1024 : 1024, created_at: now, updated_at: now,
       }).execute();
@@ -120,6 +120,7 @@ export class KyselyTaskRepository implements TaskRepository {
       if (patch.title !== undefined) set.title = patch.title;
       if (patch.description !== undefined) set.description = patch.description;
       if (patch.priority !== undefined) set.priority = clampPriority(patch.priority);
+      if (patch.isBug !== undefined) set.is_bug = int(patch.isBug);
       if (patch.due !== undefined) set.due = patch.due;
       await trx.updateTable("tasks").set(set).where("id", "=", id).execute();
       if (patch.columnId !== undefined) {
