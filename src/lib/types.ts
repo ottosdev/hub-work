@@ -1,14 +1,15 @@
 /** DTOs compartilhados entre servidor e cliente. Sem imports de servidor. */
 export type Priority = 1 | 2 | 3;
 
-export interface Column { id: string; boardId: string; name: string; color: string; isDone: boolean; position: number }
+export interface Column { id: string; boardId: string; name: string; color: string; isDone: boolean; isBlocked: boolean; position: number }
 export interface Board { id: string; name: string; key: string; color: string; position: number; createdAt: string; columns: Column[] }
+export interface Person { id: string; name: string }
 export interface ChecklistItem { id: string; text: string; done: boolean; position: number }
 export interface Task {
   id: string; boardId: string; columnId: string; number: number; key: string
   title: string; description: string; priority: Priority; isBug: boolean; due: string | null
   doneAt: string | null; prevColumnId: string | null; position: number
-  createdAt: string; updatedAt: string; tags: string[]; checklist: ChecklistItem[]
+  createdAt: string; updatedAt: string; tags: string[]; people: Person[]; checklist: ChecklistItem[]
 }
 export interface TaskWithBoard extends Task { boardKey: string; boardName: string; boardColor: string }
 

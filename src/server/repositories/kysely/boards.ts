@@ -3,8 +3,8 @@ import type { DB } from "../../db/client";
 import type { BoardRepository } from "../types";
 import { bool, groupBy, int, nowIso, uid } from "./util";
 
-const toColumn = (c: { id: string; board_id: string; name: string; color: string; is_done: number; position: number }): Column => ({
-  id: c.id, boardId: c.board_id, name: c.name, color: c.color, isDone: bool(c.is_done), position: c.position,
+const toColumn = (c: { id: string; board_id: string; name: string; color: string; is_done: number; is_blocked: number; position: number }): Column => ({
+  id: c.id, boardId: c.board_id, name: c.name, color: c.color, isDone: bool(c.is_done), isBlocked: bool(c.is_blocked), position: c.position,
 });
 
 export class KyselyBoardRepository implements BoardRepository {
@@ -24,14 +24,14 @@ export class KyselyBoardRepository implements BoardRepository {
     return (await this.list()).find((b) => b.id === id) ?? null;
   }
 
-  /** Cria o quadro com as 4 colunas padrão e o contador de chaves, numa transação. */
+  /** Cria o quadro com as 5 colunas padrão (Bloqueada entre Revisão e Concluído) e o contador de chaves, numa transação. */
   async create(input: { name: string; key: string; color: string }): Promise<Board> {
     const id = await this.db.transaction().execute(async (trx) => {
       const last = await trx.selectFrom("boards").select("position").orderBy("position", "desc").limit(1).executeTakeFirst();
       const boardId = uid();
       await trx.insertInto("boards").values({ id: boardId, name: input.name, key: input.key, color: input.color, position: (last?.position ?? 0) + 1024, created_at: nowIso() }).execute();
-      const cols = [["Backlog", "stone", false], ["Em progresso", "slate", false], ["Revisão", "plum", false], ["Concluído", "sage", true]] as const;
-      await trx.insertInto("columns").values(cols.map(([name, color, done], i) => ({ id: uid(), board_id: boardId, name, color, is_done: int(done), position: (i + 1) * 1024 }))).execute();
+      const cols = [["Backlog", "stone", false, false], ["Em progresso", "slate", false, false], ["Revisão", "plum", false, false], ["Bloqueada", "ochre", false, true], ["Concluído", "sage", true, false]] as const; // PROP-04
+      await trx.insertInto("columns").values(cols.map(([name, color, done, blocked], i) => ({ id: uid(), board_id: boardId, name, color, is_done: int(done), is_blocked: int(blocked), position: (i + 1) * 1024 }))).execute();
       await trx.insertInto("board_counters").values({ board_id: boardId, next_number: 1 }).execute();
       return boardId;
     });

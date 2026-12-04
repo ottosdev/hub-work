@@ -74,7 +74,7 @@ function NewProjectSheet({ open, onClose }: { open: boolean; onClose: () => void
       <SheetContent showCloseButton={false} className="sm:max-w-[440px]" onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(); } }}>
         <header className="border-b border-line px-5 py-4">
           <SheetTitle className="text-heading">Novo projeto</SheetTitle>
-          <SheetDescription className="text-meta text-ink-muted">Cria um quadro com Backlog, Em progresso, Revisão e Concluído.</SheetDescription>
+          <SheetDescription className="text-meta text-ink-muted">Cria um quadro com Backlog, Em progresso, Revisão, Bloqueada e Concluído.</SheetDescription>
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
           <div className="space-y-1.5"><label htmlFor="p-name" className="eyebrow block">Nome</label><Input id="p-name" autoFocus value={name} onChange={(e) => { setName(e.target.value); if (!key) setKey(""); }} /></div>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dueSchema } from "@/server/schemas";
+import { dueSchema, peopleSchema } from "@/server/schemas";
 import { body, handle, json } from "@/server/http";
 import { getRepositories } from "@/server/repositories";
 
@@ -14,6 +14,7 @@ const createSchema = z.object({
   isBug: z.boolean().optional(),
   due: dueSchema.optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(12).optional(),
+  people: peopleSchema.optional(),
   checklist: z.array(z.object({ text: z.string().trim().min(1).max(200), done: z.boolean().optional() })).max(50).optional(),
 });
 

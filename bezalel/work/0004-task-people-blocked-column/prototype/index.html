@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0004 · Pessoas na atividade e coluna Bloqueada · protótipo</title>
+<style>
+/* Tokens copiados de src/app/globals.css (tom quente 85°) */
+:root{
+  --canvas:oklch(0.962 0.004 85);--surface:oklch(1 0 0);--soft:oklch(0.976 0.003 85);--elevated:oklch(1 0 0 / .94);
+  --line:oklch(0.92 0.005 85);--line-strong:oklch(0.86 0.007 85);
+  --ink:oklch(0.16 0.005 85);--ink-2:oklch(0.35 0.006 85);--ink-muted:oklch(0.55 0.007 85);--ink-subtle:oklch(0.71 0.006 85);--on-ink:oklch(0.985 0.003 85);
+  --signal:oklch(0.53 0.175 34);--signal-soft:oklch(0.53 0.175 34 / .09);
+  --proj-slate:oklch(0.58 0.06 245);--proj-sage:oklch(0.62 0.07 150);--proj-ochre:oklch(0.72 0.11 80);--proj-plum:oklch(0.55 0.07 330);--proj-teal:oklch(0.6 0.06 195);--proj-stone:oklch(0.7 0.012 85);
+  --sh-float:0 1px 2px oklch(0.16 0.005 85 / .04),0 12px 32px -16px oklch(0.16 0.005 85 / .18);
+  --sh-lift:0 6px 16px -8px oklch(0.16 0.005 85 / .22);
+  --hover:color-mix(in oklch,var(--ink) 6%,transparent);--selected:color-mix(in oklch,var(--ink) 9%,transparent);
+  --radius:8px;
+}
+.dark{
+  --canvas:oklch(0.17 0.004 85);--surface:oklch(0.215 0.004 85);--soft:oklch(0.195 0.004 85);--elevated:oklch(0.235 0.004 85 / .92);
+  --line:oklch(0.29 0.005 85);--line-strong:oklch(0.4 0.006 85);
+  --ink:oklch(0.95 0.004 85);--ink-2:oklch(0.8 0.005 85);--ink-muted:oklch(0.68 0.006 85);--ink-subtle:oklch(0.5 0.006 85);--on-ink:oklch(0.17 0.004 85);
+  --signal:oklch(0.7 0.16 38);--signal-soft:oklch(0.25 0.045 38);
+  --proj-slate:oklch(0.66 0.07 245);--proj-sage:oklch(0.68 0.08 150);--proj-ochre:oklch(0.76 0.11 80);--proj-plum:oklch(0.64 0.08 330);--proj-teal:oklch(0.68 0.07 195);--proj-stone:oklch(0.6 0.012 85);
+  --sh-float:0 1px 2px oklch(0 0 0 / .3),0 16px 40px -16px oklch(0 0 0 / .6);--sh-lift:0 8px 20px -8px oklch(0 0 0 / .6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:14px/21px ui-sans-serif,system-ui,sans-serif}
+.mono{font-family:ui-monospace,SFMono-Regular,monospace}
+.meta{font-size:12px;line-height:16px;font-weight:500}
+.heading{font-size:15px;line-height:22px;font-weight:600}
+.title{font-size:22px;line-height:28px;font-weight:600}
+.eyebrow{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted);display:block}
+.muted{color:var(--ink-muted)}
+.page{max-width:1500px;margin:0 auto;padding:24px}
+.topbar{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.topbar h1{font-size:22px;margin:0}
+.btn{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-muted)}
+.btn[disabled]{opacity:.45;cursor:default}
+.screen{margin:28px 0 40px;border-top:1px solid var(--line-strong);padding-top:16px}
+.screen>h2{margin:0 0 4px;font-size:18px}
+.caption{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--ink-2);margin:8px 0 12px}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.states button{font:inherit;font-size:12px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:3px 10px;cursor:pointer}
+.states button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+[data-only]{display:none}
+.sug{outline:1.5px dashed var(--proj-ochre);outline-offset:2px;position:relative}
+.sugtag{display:inline-block;font-size:10px;line-height:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:oklch(0.45 0.11 80);background:oklch(0.72 0.11 80 / .16);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:middle}
+.dark .sugtag{color:var(--proj-ochre)}
+.legend-sug{font-size:12px;color:var(--ink-muted)}
+/* Kanban */
+.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}
+.col{width:280px;flex-shrink:0;background:var(--soft);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.col .bar{height:3px;border-radius:12px 12px 0 0}
+.col header{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.col header .acts{margin-left:auto;display:flex;gap:4px;color:var(--ink-muted)}
+.col .body{display:flex;flex-direction:column;gap:8px;padding:0 8px 8px;min-height:64px}
+.empty{display:grid;place-items:center;min-height:64px;border:1px dashed var(--line-strong);border-radius:8px;color:var(--ink-muted);font-size:12px}
+.empty.over{background:var(--hover);color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;cursor:grab}
+.card:hover{border-color:var(--line-strong)}
+.card.lift{border-color:var(--line-strong);box-shadow:var(--sh-lift);transform:rotate(1.5deg)}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card p{margin:4px 0 0;font-size:13px;font-weight:500}
+.card .done{color:var(--ink-muted);text-decoration:line-through}
+.prio{display:inline-flex;gap:2px;align-items:flex-end}.prio i{width:3px;background:var(--line-strong);border-radius:1px}.prio i.on{background:var(--ink-2)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:18px;font-weight:500;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--ink-2)}
+.tag button{border:0;background:transparent;color:var(--ink-muted);cursor:pointer;padding:0 2px;border-radius:4px}
+.tag button:hover{background:var(--hover);color:var(--ink)}
+.people{display:flex;align-items:center;gap:4px;margin-top:10px;flex-wrap:wrap}
+.av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;font-size:10px;font-weight:600;background:var(--selected);color:var(--ink-2);border:1px solid var(--surface);margin-left:-6px}
+.av:first-child{margin-left:0}
+.av.more{background:var(--soft);border:1px solid var(--line-strong);color:var(--ink-muted);width:auto;padding:0 6px}
+.pname{font-size:12px;line-height:18px;font-weight:500;color:var(--ink-2);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.pname.more{color:var(--ink-muted)}
+.ghost-slot{display:grid;place-items:center;min-height:88px;border:1px dashed var(--line-strong);border-radius:8px;background:var(--soft);color:var(--ink-muted);font-size:12px}
+.filterbar{display:flex;gap:8px;align-items:center;margin:8px 0 12px}
+.input{font:inherit;font-size:13px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 8px;min-width:0}
+.input:focus{outline:2px solid var(--ink-2);outline-offset:0}
+.input.invalid{border-color:var(--signal)}
+/* Sheet */
+.sheetwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.sheet{width:520px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-float);display:flex;flex-direction:column}
+.sheet>header{display:flex;gap:12px;align-items:flex-start;padding:16px 20px;border-bottom:1px solid var(--line)}
+.sheet>footer{display:flex;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
+.sheet .content{padding:20px;display:flex;flex-direction:column;gap:20px}
+.field{display:flex;flex-direction:column;gap:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dirty{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);margin-top:4px}
+.dirty::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--ink-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.combo{position:relative}
+.menu{position:absolute;top:calc(100% + 4px);left:0;min-width:220px;background:var(--elevated);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:8px;box-shadow:var(--sh-float);padding:4px;z-index:2}
+.menu .opt{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;font-size:13px;cursor:pointer}
+.menu .opt.active{background:var(--selected)}
+.menu .opt:hover{background:var(--hover)}
+.menu .sep{height:1px;background:var(--line);margin:4px 0}
+.dot{width:8px;height:8px;border-radius:999px;display:inline-block;flex-shrink:0}
+.picker{display:flex;align-items:center;gap:8px;border:1px solid var(--line-strong);border-radius:6px;padding:5px 8px;font-size:13px;background:var(--surface)}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden;font-size:12px}
+.seg span{flex:1;text-align:center;padding:5px 0}.seg span.on{background:var(--selected);font-weight:600}
+.toast{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-float);border-radius:8px;padding:10px 14px;font-size:13px}
+.toast.err{border-color:var(--signal);color:var(--signal)}
+.counter{font-size:11px;color:var(--ink-muted);margin-left:6px;font-weight:500;letter-spacing:0;text-transform:none}
+/* Projetos */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.pcard{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.pcard .top{position:absolute;inset:0 0 auto 0;height:3px}
+.stats{display:flex;gap:24px;margin-top:16px;align-items:flex-end}
+.segbar{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;background:var(--line);margin-top:20px}
+.plegend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;padding:0;list-style:none}
+.plegend li{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-muted)}
+.plegend b{color:var(--ink);font-weight:500}
+.keychip{margin-left:auto;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:12px;color:var(--ink-muted)}
+.questions{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.questions li{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <h1>0004 · Protótipo</h1>
+    <span class="muted meta">Pessoas na atividade e coluna Bloqueada · spec v2 · dados fictícios</span>
+    <button class="btn" style="margin-left:auto" onclick="document.documentElement.classList.toggle('dark')">Claro / escuro</button>
+  </div>
+  <p class="legend-sug">Textos sem marca: copiados da spec ("Mensagens e textos") ou do código atual. Contorno tracejado e etiqueta <span class="sugtag">sugestão confirmada</span>: forma, rótulo ou posição que a spec não define, aceita pelo usuário em 2026-12-02 ("Aceito todas", perguntas 1 a 8); ver respostas no fim.</p>
+
+  <!-- ============ TELA 1: QUADRO ============ -->
+  <section class="screen" id="s-board" data-state="filled">
+    <h2>Tela 1 · Quadro (/quadros/[id])</h2>
+    <div class="caption">Mostra AC-01 (5 colunas, Bloqueada entre "Revisão" e "Concluído"), AC-04 e AC-12 (arrastar para Bloqueada, sem pedir motivo), AC-05 (tirar de Bloqueada), AC-02 (quadro existente com Bloqueada vazia), AC-23 (pessoas no card: 2; 3 e "+2"; nada quando sem pessoas). Pessoas em iniciais de 2 letras, nome completo ao passar o mouse, na ordem em que foram adicionadas. Concluir/reabrir (AC-08, AC-09) usa o fluxo atual, sem tela nova.</div>
+    <div class="states" data-for="s-board">
+      <button data-s="filled">Bloqueada com card</button>
+      <button data-s="empty">Bloqueada vazia (quadro migrado)</button>
+      <button data-s="drag">Arrastando API-12 para Bloqueada</button>
+      <button data-s="dropped">Solto em Bloqueada</button>
+    </div>
+
+    <div style="display:flex;align-items:baseline;gap:12px">
+      <div class="title">API</div><span class="muted meta" data-only="filled empty drag">3 atividades em aberto de 4.</span><span class="muted meta" data-only="dropped">3 atividades em aberto de 4.</span>
+      <button class="btn primary" style="margin-left:auto">+ Nova atividade</button>
+    </div>
+    <div class="filterbar"><input class="input" style="width:280px" placeholder="Filtrar atividades" aria-label="Filtrar atividades"></div>
+
+    <div class="board">
+      <!-- Backlog -->
+      <div class="col"><div class="bar" style="background:var(--proj-stone)"></div>
+        <header><span class="heading">Backlog</span><span class="meta muted">1</span><span class="acts meta">+</span></header>
+        <div class="body">
+          <div class="card">
+            <div class="row"><span class="mono meta muted">API-13</span><span class="prio"><i class="on" style="height:6px"></i><i class="on" style="height:9px"></i><i style="height:12px"></i></span></div>
+            <p>Paginação da listagem de pedidos</p>
+            <div class="people sug" title="Ana, Bruno, Carla, Davi, Eva">
+              <span class="av" title="Ana">AN</span><span class="av" title="Bruno">BR</span><span class="av" title="Carla">CA</span><span class="av more" title="Davi, Eva">+2</span>
+              <span class="sugtag">sugestão confirmada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Em progresso -->
+      <div class="col"><div class="bar" style="background:var(--proj-slate)"></div>
+        <header><span class="heading">Em progresso</span><span class="meta muted" data-only="filled empty">1</span><span class="meta muted" data-only="drag dropped">0</span><span class="acts meta">+</span></header>
+        <div class="body">
+          <div class="card" data-only="filled empty">
+            <div class="row"><span class="mono meta muted">API-12</span><span class="prio"><i class="on" style="height:6px"></i><i class="on" style="height:9px"></i><i class="on" style="height:12px"></i></span></div>
+            <p>Revisar limites de taxa do gateway</p>
+            <div style="margin-top:8px;display:flex;gap:4px"><span class="tag">backend</span></div>
+            <div class="people sug">
+              <span class="av" title="Ana">AN</span><span class="av" title="Bruno">BR</span>
+              <span class="sugtag">sugestão confirmada</span>
+            </div>
+          </div>
+          <div class="ghost-slot" data-only="drag">Soltar aqui</div>
+          <div class="empty" data-only="dropped">Sem atividades</div>
+        </div>
+      </div>
+      <!-- Revisão -->
+      <div class="col"><div class="bar" style="background:var(--proj-plum)"></div>
+        <header><span class="heading">Revisão</span><span class="meta muted">0</span><span class="acts meta">+</span></header>
+        <div class="body"><div class="empty" data-only="filled empty dropped">Sem atividades</div><div class="empty" data-only="drag">Soltar aqui</div></div>
+      </div>
+      <!-- Bloqueada -->
+      <div class="col"><div class="bar sug" style="background:var(--proj-ochre)"></div>
+        <header><span class="heading">Bloqueada</span><span class="meta muted" data-only="filled">1</span><span class="meta muted" data-only="empty drag">0</span><span class="meta muted" data-only="dropped">1</span><span class="sugtag">cor: sugestão confirmada</span><span class="acts meta">+</span></header>
+        <div class="body">
+          <div class="card" data-only="filled">
+            <div class="row"><span class="mono meta muted">API-14</span><span class="prio"><i class="on" style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i></span></div>
+            <p>Integração com o provedor de pagamento</p>
+            <!-- sem pessoas: nada de pessoas (AC-23) -->
+          </div>
+          <div class="empty" data-only="empty">Sem atividades</div>
+          <div class="empty over" data-only="drag">Soltar aqui</div>
+          <div class="card" data-only="dropped">
+            <div class="row"><span class="mono meta muted">API-12</span><span class="prio"><i class="on" style="height:6px"></i><i class="on" style="height:9px"></i><i class="on" style="height:12px"></i></span></div>
+            <p>Revisar limites de taxa do gateway</p>
+            <div style="margin-top:8px;display:flex;gap:4px"><span class="tag">backend</span></div>
+            <div class="people">
+              <span class="av" title="Ana">AN</span><span class="av" title="Bruno">BR</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Concluído -->
+      <div class="col"><div class="bar" style="background:var(--proj-sage)"></div>
+        <header><span class="heading">Concluído</span><span class="meta muted">1</span><span class="acts meta">+</span></header>
+        <div class="body">
+          <div class="card"><div class="row"><span class="mono meta muted">API-3</span><span class="prio"><i class="on" style="height:6px"></i><i class="on" style="height:9px"></i><i style="height:12px"></i></span></div><p class="done">Configurar pipeline de CI</p></div>
+        </div>
+      </div>
+    </div>
+    <div style="position:relative;height:0">
+      <div class="card lift" data-only="drag" style="position:absolute;width:264px;left:880px;top:-250px;pointer-events:none">
+        <div class="row"><span class="mono meta muted">API-12</span></div><p>Revisar limites de taxa do gateway</p>
+      </div>
+    </div>
+    <p class="meta muted" data-only="dropped" style="margin-top:8px">Nenhum formulário nem pedido de motivo ao soltar (AC-12). API-12 continua sem data de conclusão (AC-04).</p>
+  </section>
+
+  <!-- ============ TELA 2: NOVA ATIVIDADE ============ -->
+  <section class="screen" id="s-new" data-state="empty">
+    <h2>Tela 2 · Nova atividade (Sheet de criação)</h2>
+    <div class="caption">Mostra AC-14 (criar sem pessoas: campo opcional), AC-13 (digitar "Ana" e "Bruno" com a lista vazia: pessoas novas), AC-16 (digitar "An" sugere "Ana" já cadastrada) e o aviso "Alterações não salvas".</div>
+    <div class="states" data-for="s-new">
+      <button data-s="empty">Vazio (sem pessoas)</button>
+      <button data-s="newperson">Lista vazia, digitando "Bruno"</button>
+      <button data-s="suggest">Digitando "An" (Ana já existe)</button>
+      <button data-s="filled">Preenchido: Ana e Bruno</button>
+      <button data-s="created">Criada</button>
+    </div>
+    <div class="sheetwrap">
+      <div class="sheet" data-only="empty newperson suggest filled">
+        <header>
+          <div style="flex:1"><div class="heading">Nova atividade</div><div class="meta muted">API</div></div>
+          <span class="dirty" data-only="newperson suggest filled">Alterações não salvas</span>
+          <button class="btn ghost" aria-label="Fechar">×</button>
+        </header>
+        <div class="content">
+          <div class="field"><label class="eyebrow">Título</label>
+            <input class="input" data-only="empty" placeholder="O que precisa ser feito?" style="display:none">
+            <input class="input" data-only="newperson filled" value="Ajustar timeout">
+            <input class="input" data-only="suggest" value="Revisar contrato da API">
+          </div>
+          <div class="field"><label class="eyebrow">Descrição</label><textarea class="input" rows="2" placeholder="Contexto, links, critérios de aceite"></textarea></div>
+          <div class="grid2">
+            <div class="field"><label class="eyebrow">Coluna</label><div class="picker"><span class="dot" style="background:var(--proj-stone)"></span>Backlog</div></div>
+            <div class="field"><label class="eyebrow">Prioridade</label><div class="seg"><span>Baixa</span><span class="on">Média</span><span>Alta</span></div></div>
+          </div>
+          <div class="field"><label class="eyebrow">Prazo</label><div class="picker muted">Sem prazo</div></div>
+
+          <!-- CAMPO PESSOAS (MSG-04) -->
+          <div class="field sug">
+            <label class="eyebrow">Pessoas <span class="sugtag">posição: sugestão confirmada</span></label>
+            <div class="chips">
+              <span class="tag" data-only="newperson filled">Ana <button aria-label="Remover pessoa Ana">×</button></span>
+              <span class="tag" data-only="filled">Bruno <button aria-label="Remover pessoa Bruno">×</button></span>
+              <div class="combo">
+                <input class="input" data-only="empty filled" placeholder="Adicionar pessoa" maxlength="60" style="width:170px;height:28px;font-size:12px">
+                <input class="input" data-only="newperson" value="Bruno" maxlength="60" style="width:170px;height:28px;font-size:12px">
+                <input class="input" data-only="suggest" value="An" maxlength="60" style="width:170px;height:28px;font-size:12px">
+                <div class="menu" data-only="newperson">
+                  <div class="opt active">+ Adicionar "Bruno" <span class="meta muted">(nova pessoa)</span></div>
+                </div>
+                <div class="menu" data-only="suggest">
+                  <div class="opt active">Ana</div>
+                  <div class="sep"></div>
+                  <div class="opt">+ Adicionar "An" <span class="meta muted">(nova pessoa)</span></div>
+                </div>
+              </div>
+            </div>
+            <span class="meta muted"><span class="sugtag">sugestão confirmada</span> campo depois de "Prazo", antes de "Tags"; placeholder "Adicionar pessoa", opção "+ Adicionar "…" (nova pessoa)"; Enter ou vírgula adiciona, como em Tags; no máximo 60 caracteres ao digitar; ordem de inclusão.</span>
+          </div>
+
+          <div class="field"><label class="eyebrow">Tags</label><div class="chips"><input class="input" placeholder="Adicionar tag" style="width:128px;height:28px;font-size:12px"></div></div>
+          <div class="field"><label class="eyebrow">Checklist</label><div class="chips"><input class="input" placeholder="Novo item" style="flex:1;height:28px"><button class="btn">+ Adicionar</button></div></div>
+        </div>
+        <footer>
+          <span class="meta muted" style="margin-left:auto">Ctrl ↵ salvar</span>
+          <button class="btn">Cancelar</button>
+          <button class="btn primary" data-only="empty" disabled>Criar</button>
+          <button class="btn primary" data-only="newperson suggest filled">Criar</button>
+        </footer>
+      </div>
+      <div data-only="created" style="display:flex;flex-direction:column;gap:12px">
+        <div class="toast">API-15 criada</div>
+        <div class="card" style="width:280px">
+          <div class="row"><span class="mono meta muted">API-15</span><span class="prio"><i class="on" style="height:6px"></i><i class="on" style="height:9px"></i><i style="height:12px"></i></span></div>
+          <p>Ajustar timeout</p>
+          <div class="people"><span class="av" title="Ana">AN</span><span class="av" title="Bruno">BR</span></div>
+        </div>
+        <span class="meta muted">Card em Backlog (AC-10: sem coluna escolhida, vai para Backlog). "Ana" e "Bruno" passam a existir na lista de pessoas.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TELA 3: EDITAR ATIVIDADE ============ -->
+  <section class="screen" id="s-edit" data-state="initial">
+    <h2>Tela 3 · Editar atividade (Sheet de edição)</h2>
+    <div class="caption">Mostra AC-15 (remover "Ana", adicionar "Carla"), AC-17 ("Ana" informada de novo não duplica), AC-06 (escolher Bloqueada na coluna), AC-19 (10 pessoas) e AC-18/AC-19 (salvamento recusado: 400 <span class="mono">VALIDATION</span>, texto do validador, sem texto novo).</div>
+    <div class="states" data-for="s-edit">
+      <button data-s="initial">Aberta: API-12 com Ana</button>
+      <button data-s="changed">Ana removida, Carla adicionada</button>
+      <button data-s="dup">"ana" adicionada de novo (ignorada)</button>
+      <button data-s="column">Escolhendo coluna Bloqueada</button>
+      <button data-s="full">10 pessoas (limite)</button>
+      <button data-s="error">Salvamento recusado</button>
+    </div>
+    <div class="sheetwrap">
+      <div class="sheet">
+        <header>
+          <div style="flex:1"><div class="heading"><span class="mono muted" style="font-size:13px">API-12</span> Editar atividade</div><div class="meta muted">API</div></div>
+          <span class="dirty" data-only="changed column full error">Alterações não salvas</span>
+          <button class="btn ghost" aria-label="Fechar">×</button>
+        </header>
+        <div class="content">
+          <div class="field"><label class="eyebrow">Título</label><input class="input" value="Revisar limites de taxa do gateway"></div>
+          <div class="grid2">
+            <div class="field"><label class="eyebrow">Coluna</label>
+              <div class="combo">
+                <div class="picker" data-only="initial changed dup full error"><span class="dot" style="background:var(--proj-slate)"></span>Em progresso</div>
+                <div class="picker" data-only="column"><span class="dot" style="background:var(--proj-ochre)"></span>Bloqueada</div>
+                <div class="menu" data-only="column">
+                  <div class="opt"><span class="dot" style="background:var(--proj-stone)"></span>Backlog</div>
+                  <div class="opt"><span class="dot" style="background:var(--proj-slate)"></span>Em progresso</div>
+                  <div class="opt"><span class="dot" style="background:var(--proj-plum)"></span>Revisão</div>
+                  <div class="opt active"><span class="dot" style="background:var(--proj-ochre)"></span>Bloqueada</div>
+                  <div class="opt"><span class="dot" style="background:var(--proj-sage)"></span>Concluído</div>
+                </div>
+              </div>
+            </div>
+            <div class="field"><label class="eyebrow">Prioridade</label><div class="seg"><span>Baixa</span><span>Média</span><span class="on">Alta</span></div></div>
+          </div>
+          <div class="field"><label class="eyebrow">Prazo</label><div class="picker muted">Sem prazo</div></div>
+
+          <div class="field sug">
+            <label class="eyebrow">Pessoas <span class="sugtag">sugestão confirmada</span></label>
+            <div class="chips">
+              <span class="tag" data-only="initial dup column">Ana <button aria-label="Remover pessoa Ana">×</button></span>
+              <span class="tag" data-only="changed error">Carla <button aria-label="Remover pessoa Carla">×</button></span>
+              <span data-only="full" style="display:contents">
+                <span class="tag">Ana <button>×</button></span><span class="tag">Bruno <button>×</button></span><span class="tag">Carla <button>×</button></span><span class="tag">Davi <button>×</button></span><span class="tag">Eva <button>×</button></span><span class="tag">Fábio <button>×</button></span><span class="tag">Gabi <button>×</button></span><span class="tag">Hugo <button>×</button></span><span class="tag">Iara <button>×</button></span><span class="tag">João <button>×</button></span>
+              </span>
+              <div class="combo">
+                <input class="input" data-only="initial changed column error dup" placeholder="Adicionar pessoa" maxlength="60" style="width:170px;height:28px;font-size:12px">
+                <input class="input" data-only="full" placeholder="Adicionar pessoa" disabled style="width:170px;height:28px;font-size:12px;opacity:.5">
+              </div>
+            </div>
+            <span class="meta muted" data-only="dup"><span class="sugtag">sugestão confirmada</span> digitou "ana" + Enter com "Ana" já na atividade: o campo limpa, "Ana" continua uma vez só, sem aviso (ignorado em silêncio, como as tags; "ana" é a mesma pessoa que "Ana", Q11 da spec).</span>
+            <span class="meta muted" data-only="full"><span class="sugtag">sugestão confirmada</span> com 10 pessoas o campo fica desabilitado, sem contador e sem texto novo.</span>
+          </div>
+          <div class="field"><label class="eyebrow">Tags</label><div class="chips"><span class="tag">backend <button>×</button></span><input class="input" placeholder="Adicionar tag" style="width:128px;height:28px;font-size:12px"></div></div>
+        </div>
+        <footer>
+          <button class="btn ghost">Excluir</button>
+          <span class="meta muted" style="margin-left:auto">Ctrl ↵ salvar</span>
+          <button class="btn">Cancelar</button>
+          <button class="btn primary" data-only="initial dup" disabled>Salvar</button>
+          <button class="btn primary" data-only="changed column full error">Salvar</button>
+        </footer>
+      </div>
+      <div data-only="error" style="max-width:340px">
+        <div class="toast err">[texto gerado pelo validador do servidor]</div>
+        <p class="meta muted">Padrão atual: erro 400 <span class="mono">VALIDATION</span> vira toast com a mensagem do servidor (TaskSheet usa <span class="mono">toast.error(e.message)</span>). A spec não tem texto novo, então o texto entre colchetes não é desenhado. As pessoas de API-12 não mudam; o Sheet fica aberto.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TELA 4: PROJETOS ============ -->
+  <section class="screen" id="s-proj" data-state="list">
+    <h2>Tela 4 · Projetos (/projetos)</h2>
+    <div class="caption">Mostra AC-11 (Bloqueada conta como aberta: "API" com 3 em aberto; barra e legenda com o segmento Bloqueada = 1) e AC-01 / MSG-03 (texto de ajuda do "Novo projeto").</div>
+    <div class="states" data-for="s-proj">
+      <button data-s="list">Lista de projetos</button>
+      <button data-s="new">Novo projeto</button>
+    </div>
+    <div class="pgrid" data-only="list">
+      <div class="pcard">
+        <span class="top" style="background:var(--proj-teal)"></span>
+        <div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:var(--proj-teal);width:10px;height:10px"></span><span class="heading">API</span><span class="keychip mono">API</span></div>
+        <div class="stats">
+          <div><div class="title">3</div><div class="meta muted">em aberto</div></div>
+          <div><div class="title">25%</div><div class="meta muted">concluído</div></div>
+          <div><div class="title">0</div><div class="meta muted">atrasadas</div></div>
+        </div>
+        <div class="segbar" role="img" aria-label="Backlog: 1, Em progresso: 1, Revisão: 0, Bloqueada: 1, Concluído: 1">
+          <span style="flex:1;background:var(--proj-stone)"></span><span style="flex:1;background:var(--proj-slate)"></span><span style="flex:1;background:var(--proj-ochre)"></span><span style="flex:1;background:var(--proj-sage)"></span>
+        </div>
+        <ul class="plegend">
+          <li><span class="dot" style="background:var(--proj-stone);width:6px;height:6px"></span>Backlog <b>1</b></li>
+          <li><span class="dot" style="background:var(--proj-slate);width:6px;height:6px"></span>Em progresso <b>1</b></li>
+          <li><span class="dot" style="background:var(--proj-plum);width:6px;height:6px"></span>Revisão <b>0</b></li>
+          <li><span class="dot" style="background:var(--proj-ochre);width:6px;height:6px"></span>Bloqueada <b>1</b></li>
+          <li><span class="dot" style="background:var(--proj-sage);width:6px;height:6px"></span>Concluído <b>1</b></li>
+        </ul>
+      </div>
+      <div class="pcard">
+        <span class="top" style="background:var(--proj-plum)"></span>
+        <div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:var(--proj-plum);width:10px;height:10px"></span><span class="heading">Operações</span><span class="keychip mono">OPS</span></div>
+        <div class="stats">
+          <div><div class="title">2</div><div class="meta muted">em aberto</div></div>
+          <div><div class="title">0%</div><div class="meta muted">concluído</div></div>
+          <div><div class="title">0</div><div class="meta muted">atrasadas</div></div>
+        </div>
+        <div class="segbar"><span style="flex:1;background:var(--proj-stone)"></span><span style="flex:1;background:var(--proj-plum)"></span></div>
+        <ul class="plegend">
+          <li><span class="dot" style="background:var(--proj-stone);width:6px;height:6px"></span>Backlog <b>1</b></li>
+          <li><span class="dot" style="background:var(--proj-slate);width:6px;height:6px"></span>Em progresso <b>0</b></li>
+          <li><span class="dot" style="background:var(--proj-plum);width:6px;height:6px"></span>Bloqueada <b>1</b></li>
+          <li><span class="dot" style="background:var(--proj-sage);width:6px;height:6px"></span>Concluído <b>0</b></li>
+        </ul>
+        <p class="meta muted" style="margin:10px 0 0">AC-21: "OPS" já tinha "Bloqueada" (ex-"Revisão"): continua com 4 colunas e a mesma cor.</p>
+      </div>
+    </div>
+    <div class="sheet" data-only="new" style="width:440px">
+      <header><div><div class="heading">Novo projeto</div><div class="meta muted">Cria um quadro com Backlog, Em progresso, Revisão, Bloqueada e Concluído.</div></div></header>
+      <div class="content">
+        <div class="field"><label class="eyebrow">Nome</label><input class="input" value="Teste"></div>
+        <div class="field"><label class="eyebrow">Chave (2 a 5 letras)</label><input class="input mono" value="TST" style="width:112px"></div>
+        <div class="field"><span class="eyebrow">Cor</span><div style="display:flex;gap:8px"><span class="dot" style="width:24px;height:24px;background:var(--proj-slate)"></span><span class="dot" style="width:24px;height:24px;background:var(--proj-sage)"></span><span class="dot" style="width:24px;height:24px;background:var(--proj-ochre)"></span><span class="dot" style="width:24px;height:24px;background:var(--proj-plum)"></span><span class="dot" style="width:24px;height:24px;background:var(--proj-teal);outline:2px solid var(--ink-2);outline-offset:2px"></span><span class="dot" style="width:24px;height:24px;background:var(--proj-stone)"></span></div></div>
+      </div>
+      <footer><button class="btn" style="margin-left:auto">Cancelar</button><button class="btn primary">Criar</button></footer>
+    </div>
+  </section>
+
+  <section class="screen">
+    <h2>Respostas do gate do protótipo (2026-12-02: "Aceito todas")</h2>
+    <ol class="questions">
+      <li>[x] Cor padrão da coluna Bloqueada (quadros novos, migrados e seed): ocre (<span class="mono">ochre</span>); a coluna "Bloqueada" aproveitada (AC-21) mantém a cor que já tem.</li>
+      <li>[x] Pessoas no card: iniciais (2 letras), nome completo ao passar o mouse; "+N" no mesmo formato.</li>
+      <li>[x] Campo "Pessoas" no Sheet: depois de "Prazo", antes de "Tags".</li>
+      <li>[x] Textos do campo: placeholder "Adicionar pessoa" e opção "+ Adicionar "Nome" (nova pessoa)".</li>
+      <li>[x] Ordem das pessoas no card e no Sheet: ordem em que foram adicionadas.</li>
+      <li>[x] Limites travados no campo: máximo 60 caracteres ao digitar; campo desabilitado com 10 pessoas; sem contador "N/10".</li>
+      <li>[x] Pessoa já presente digitada de novo: ignorada em silêncio, sem aviso.</li>
+      <li>[x] Bloqueada sem destaque além da cor, igual às outras colunas.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+// Só troca estados visuais; sem lógica de produto.
+function apply(sec){
+  const st=sec.dataset.state;
+  sec.querySelectorAll('[data-only]').forEach(el=>{el.style.display=el.dataset.only.split(' ').includes(st)?'':'none'});
+  sec.querySelectorAll('.states [data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st));
+}
+document.querySelectorAll('.screen[id]').forEach(sec=>{
+  sec.querySelectorAll('.states [data-s]').forEach(b=>b.onclick=()=>{sec.dataset.state=b.dataset.s;apply(sec)});
+  apply(sec);
+});
+</script>
+</body>
+</html>

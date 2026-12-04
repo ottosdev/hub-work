@@ -38,7 +38,7 @@ describe("tasks", () => {
 
   it("move entre colunas tratando done_at e posição", async () => {
     const [api] = await repos.boards.list();
-    const [backlog, doing, , done] = api.columns;
+    const [backlog, doing, , , done] = api.columns;
     const t = await repos.tasks.create({ boardId: api.id, title: "Mover" });
     const inDoing = await repos.tasks.list({ boardId: api.id });
     const ref = inDoing.find((x) => x.columnId === doing.id)!;
@@ -64,7 +64,7 @@ describe("tasks", () => {
     const t = await repos.tasks.create({ boardId: api.id, title: "Alternar", columnId: api.columns[1].id });
     const done = (await repos.tasks.toggleDone(t.id))!;
     expect(done.doneAt).not.toBeNull();
-    expect(done.columnId).toBe(api.columns[3].id);
+    expect(done.columnId).toBe(api.columns[4].id);
     const back = (await repos.tasks.toggleDone(t.id))!;
     expect(back.doneAt).toBeNull();
     expect(back.columnId).toBe(api.columns[1].id);

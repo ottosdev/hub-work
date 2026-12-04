@@ -5,13 +5,14 @@ import { deriveKey, encrypt, KDF_PARAMS, makeSalt, makeVerifier } from "../vault
 
 const id = () => crypto.randomUUID();
 const COLS = [
-  { name: "Backlog", color: "stone", done: 0 },
-  { name: "Em progresso", color: "slate", done: 0 },
-  { name: "Revisão", color: "plum", done: 0 },
-  { name: "Concluído", color: "sage", done: 1 },
+  { name: "Backlog", color: "stone", done: 0, blocked: 0 },
+  { name: "Em progresso", color: "slate", done: 0, blocked: 0 },
+  { name: "Revisão", color: "plum", done: 0, blocked: 0 },
+  { name: "Bloqueada", color: "ochre", done: 0, blocked: 1 },
+  { name: "Concluído", color: "sage", done: 1, blocked: 0 },
 ] as const;
 
-type T = { col: 0 | 1 | 2 | 3; title: string; desc?: string; p: 1 | 2 | 3; due: number | null; tags?: string[]; check?: [string, boolean][]; doneOffset?: number };
+type T = { col: 0 | 1 | 2 | 4; title: string; desc?: string; p: 1 | 2 | 3; due: number | null; tags?: string[]; check?: [string, boolean][]; doneOffset?: number };
 
 const BOARDS: { name: string; key: string; color: string; start: number; tasks: T[] }[] = [
   {
@@ -22,8 +23,8 @@ const BOARDS: { name: string; key: string; color: string; start: number; tasks: 
       { col: 2, title: "Revisar PR do webhook de faturas", desc: "Verificar idempotência e reenvio com backoff.", p: 2, due: 0, tags: ["review"] },
       { col: 0, title: "Documentar contrato do /v2/orders", p: 1, due: 6, tags: ["docs"] },
       { col: 1, title: "Migrar jobs para fila durável", desc: "Aguardando acesso ao broker de homologação.", p: 3, due: 1, tags: ["infra", "bloqueio"], check: [["Escolher broker", true], ["Portar job de e-mails", true], ["Portar job de relatórios", false], ["Remover cron legado", false]] },
-      { col: 3, title: "Atualizar dependências críticas", p: 2, due: -1, tags: ["manutenção"], doneOffset: -1 },
-      { col: 3, title: "Índice composto em orders(user_id, created_at)", p: 2, due: 0, tags: ["banco"], doneOffset: 0 },
+      { col: 4, title: "Atualizar dependências críticas", p: 2, due: -1, tags: ["manutenção"], doneOffset: -1 },
+      { col: 4, title: "Índice composto em orders(user_id, created_at)", p: 2, due: 0, tags: ["banco"], doneOffset: 0 },
     ],
   },
   {
@@ -32,7 +33,7 @@ const BOARDS: { name: string; key: string; color: string; start: number; tasks: 
       { col: 1, title: "Ajustar layout do checkout no mobile", desc: "Resumo do pedido quebra abaixo de 360px.", p: 2, due: 0, tags: ["ui"], check: [["Revisar grid", true], ["Testar em 320px", false]] },
       { col: 0, title: "Estado vazio na lista de pedidos", p: 1, due: 4, tags: ["ui"] },
       { col: 2, title: "Revisão de acessibilidade do formulário de login", desc: "Foco visível, rótulos e mensagens de erro anunciadas.", p: 3, due: -1, tags: ["a11y"] },
-      { col: 3, title: "Trocar fonte do dashboard", p: 1, due: -2, doneOffset: -1 },
+      { col: 4, title: "Trocar fonte do dashboard", p: 1, due: -2, doneOffset: -1 },
       { col: 0, title: "Lazy load das imagens do catálogo", p: 2, due: 9, tags: ["performance"] },
     ],
   },
@@ -43,7 +44,7 @@ const BOARDS: { name: string; key: string; color: string; start: number; tasks: 
       { col: 0, title: "Rotacionar chaves do bucket de backup", p: 2, due: 2, tags: ["segurança"] },
       { col: 2, title: "Configurar alertas de latência p95", p: 2, due: 5, tags: ["observabilidade"] },
       { col: 0, title: "Reduzir custo de logs do cluster", p: 1, due: null },
-      { col: 3, title: "Documentar runbook de failover", p: 2, due: -3, tags: ["docs"], doneOffset: -2 },
+      { col: 4, title: "Documentar runbook de failover", p: 2, due: -3, tags: ["docs"], doneOffset: -2 },
     ],
   },
 ];
@@ -80,7 +81,7 @@ export async function seed(db: DB, now = new Date()): Promise<void> {
     return d.toISOString();
   };
   await db.transaction().execute(async (trx) => {
-    for (const t of ["copilot_messages", "copilot_usage", "vault_meta", "vault_items", "standups", "snippet_tags", "snippets", "board_counters", "checklist_items", "task_tags", "tasks", "columns", "boards"] as const) {
+    for (const t of ["copilot_messages", "copilot_usage", "vault_meta", "vault_items", "standups", "snippet_tags", "snippets", "board_counters", "checklist_items", "task_tags", "task_people", "tasks", "people", "columns", "boards"] as const) {
       await trx.deleteFrom(t).execute();
     }
     let bpos = 1;
@@ -91,14 +92,14 @@ export async function seed(db: DB, now = new Date()): Promise<void> {
       for (let i = 0; i < COLS.length; i++) {
         const cid = id();
         colIds.push(cid);
-        await trx.insertInto("columns").values({ id: cid, board_id: boardId, name: COLS[i].name, color: COLS[i].color, is_done: COLS[i].done, position: (i + 1) * 1024 }).execute();
+        await trx.insertInto("columns").values({ id: cid, board_id: boardId, name: COLS[i].name, color: COLS[i].color, is_done: COLS[i].done, is_blocked: COLS[i].blocked, position: (i + 1) * 1024 }).execute();
       }
       let number = b.start;
       const pos: Record<number, number> = {};
       for (const t of b.tasks) {
         const tid = id();
         pos[t.col] = (pos[t.col] ?? 0) + 1024;
-        const done = t.col === 3;
+        const done = t.col === 4;
         await trx.insertInto("tasks").values({
           id: tid, board_id: boardId, column_id: colIds[t.col], number: number++, title: t.title, description: t.desc ?? "",
           priority: t.p, is_bug: 0, due: t.due === null ? null : addDays(today, t.due),

@@ -1,6 +1,7 @@
 import { getDb, type DB } from "../db/client";
 import { KyselyBoardRepository } from "./kysely/boards";
 import { KyselyCopilotUsageRepository } from "./kysely/copilot";
+import { KyselyPersonRepository } from "./kysely/people";
 import { KyselySnippetRepository } from "./kysely/snippets";
 import { KyselyStandupRepository } from "./kysely/standups";
 import { KyselyTaskRepository } from "./kysely/tasks";
@@ -11,6 +12,7 @@ export function createRepositories(db: DB): Repositories {
   return {
     boards: new KyselyBoardRepository(db),
     tasks: new KyselyTaskRepository(db),
+    people: new KyselyPersonRepository(db),
     snippets: new KyselySnippetRepository(db),
     standups: new KyselyStandupRepository(db),
     vault: new KyselyVaultRepository(db),

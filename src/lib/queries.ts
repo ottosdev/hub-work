@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { api } from "./api";
 import { computePosition } from "./position";
 import type {
-  Board, BoardSummary, Column, CopilotMessage, CopilotReply, CopilotUsage, Snippet, SnippetKind, Standup, Task, TodayData,
+  Board, BoardSummary, Column, CopilotMessage, CopilotReply, CopilotUsage, Person, Snippet, SnippetKind, Standup, Task, TodayData,
   VaultItem, VaultStatus, VaultType,
 } from "./types";
 
@@ -12,6 +12,7 @@ export const qk = {
   tasks: (boardId?: string) => ["tasks", boardId ?? "all"] as const,
   today: ["today"] as const,
   projects: ["projects"] as const,
+  people: ["people"] as const,
   snippets: ["snippets"] as const,
   standups: ["standups"] as const,
   vaultStatus: ["vault", "status"] as const,
@@ -30,13 +31,14 @@ export function useCreateBoard() {
 }
 export const useTasks = (boardId?: string) =>
   useQuery({ queryKey: qk.tasks(boardId), queryFn: () => api<Task[]>(`/tasks${boardId ? `?boardId=${boardId}` : ""}`) });
+export const usePeople = () => useQuery({ queryKey: qk.people, queryFn: () => api<Person[]>("/people") });
 export const useToday = () => useQuery({ queryKey: qk.today, queryFn: () => api<TodayData>("/today") });
 export const useProjects = () => useQuery({ queryKey: qk.projects, queryFn: () => api<BoardSummary[]>("/projects/summary") });
 
 const invalidateWork = (qc: QueryClient) =>
-  Promise.all([qc.invalidateQueries({ queryKey: ["tasks"] }), qc.invalidateQueries({ queryKey: qk.today }), qc.invalidateQueries({ queryKey: qk.boards }), qc.invalidateQueries({ queryKey: qk.projects })]);
+  Promise.all([qc.invalidateQueries({ queryKey: ["tasks"] }), qc.invalidateQueries({ queryKey: qk.today }), qc.invalidateQueries({ queryKey: qk.boards }), qc.invalidateQueries({ queryKey: qk.projects }), qc.invalidateQueries({ queryKey: qk.people })]);
 
-export interface NewTask { boardId: string; columnId?: string; title: string; description?: string; priority?: number; isBug?: boolean; due?: string | null; tags?: string[]; checklist?: { text: string; done?: boolean }[] }
+export interface NewTask { boardId: string; columnId?: string; title: string; description?: string; priority?: number; isBug?: boolean; due?: string | null; tags?: string[]; people?: string[]; checklist?: { text: string; done?: boolean }[] }
 export function useCreateTask() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (t: NewTask) => api<Task>("/tasks", { method: "POST", body: t }), onSettled: () => invalidateWork(qc) });
@@ -44,7 +46,7 @@ export function useCreateTask() {
 export function useUpdateTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: { id: string; title?: string; description?: string; priority?: number; isBug?: boolean; due?: string | null; columnId?: string; tags?: string[]; checklist?: { id?: string; text: string; done: boolean }[] }) =>
+    mutationFn: ({ id, ...patch }: { id: string; title?: string; description?: string; priority?: number; isBug?: boolean; due?: string | null; columnId?: string; tags?: string[]; people?: string[]; checklist?: { id?: string; text: string; done: boolean }[] }) =>
       api<Task>(`/tasks/${id}`, { method: "PATCH", body: patch }),
     onSettled: () => invalidateWork(qc),
   });

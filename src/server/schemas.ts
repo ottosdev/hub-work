@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
+import { normalizePeople, PEOPLE_MAX, PERSON_NAME_MAX } from "@/lib/people";
 
 export const dueSchema = z.string().refine(isISODate, "use AAAA-MM-DD").nullable();
 
@@ -18,3 +19,8 @@ export const vaultCreateSchema = z.object({
   secret: z.string().min(1).max(20_000),
   expires: dueSchema.default(null),
 });
+
+/** Pessoas da atividade (PROP-02): nomes de 1 a 60 caracteres; o limite de 10 conta depois de tirar os repetidos (decisão 0010). */
+export const peopleSchema = z.array(z.string().trim().min(1).max(PERSON_NAME_MAX))
+  .transform(normalizePeople)
+  .pipe(z.array(z.string()).max(PEOPLE_MAX));

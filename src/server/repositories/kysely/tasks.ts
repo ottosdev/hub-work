@@ -1,9 +1,10 @@
 import type { Kysely } from "kysely";
 import { computePosition } from "@/lib/position";
-import type { ChecklistItem, Priority, Task } from "@/lib/types";
+import type { ChecklistItem, Person, Priority, Task } from "@/lib/types";
 import type { DB } from "../../db/client";
 import type { Database, TasksTable } from "../../db/types";
 import type { MoveInput, TaskInput, TaskPatch, TaskRepository } from "../types";
+import { resolvePeople } from "./people";
 import { bool, clampPriority, groupBy, int, nowIso, uid } from "./util";
 
 type Q = Kysely<Database>;
@@ -14,12 +15,16 @@ async function hydrate(q: Q, rows: TasksTable[]): Promise<Task[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const boardIds = [...new Set(rows.map((r) => r.board_id))];
-  const [tags, items, boards] = await Promise.all([
+  const [tags, people, items, boards] = await Promise.all([
     q.selectFrom("task_tags").selectAll().where("task_id", "in", ids).orderBy("tag").execute(),
+    q.selectFrom("task_people").innerJoin("people", "people.id", "task_people.person_id")
+      .select(["task_people.task_id", "people.id", "people.name"]).where("task_people.task_id", "in", ids)
+      .orderBy("task_people.position").execute(), // PROP-02: ordem de inclusão (decisão 0012)
     q.selectFrom("checklist_items").selectAll().where("task_id", "in", ids).orderBy("position").execute(),
     q.selectFrom("boards").select(["id", "key"]).where("id", "in", boardIds).execute(),
   ]);
   const tagMap = groupBy(tags, (t) => t.task_id);
+  const peopleMap = groupBy(people, (p) => p.task_id);
   const itemMap = groupBy(items, (t) => t.task_id);
   const keyMap = new Map(boards.map((b) => [b.id, b.key]));
   return rows.map((r) => ({
@@ -29,6 +34,7 @@ async function hydrate(q: Q, rows: TasksTable[]): Promise<Task[]> {
     doneAt: r.done_at, prevColumnId: r.prev_column_id, position: r.position,
     createdAt: r.created_at, updatedAt: r.updated_at,
     tags: (tagMap.get(r.id) ?? []).map((t) => t.tag),
+    people: (peopleMap.get(r.id) ?? []).map((p): Person => ({ id: p.id, name: p.name })),
     checklist: (itemMap.get(r.id) ?? []).map((c): ChecklistItem => ({ id: c.id, text: c.text, done: bool(c.done), position: c.position })),
   }));
 }
@@ -36,6 +42,13 @@ async function hydrate(q: Q, rows: TasksTable[]): Promise<Task[]> {
 async function getOne(q: Q, id: string): Promise<Task | null> {
   const row = await q.selectFrom("tasks").selectAll().where("id", "=", id).executeTakeFirst();
   return row ? (await hydrate(q, [row]))[0] : null;
+}
+
+/** Liga as pessoas à tarefa na ordem de inclusão; cria as que não existem (PROP-02). */
+async function linkPeople(q: Q, taskId: string, names: string[]): Promise<void> {
+  const people = await resolvePeople(q, names);
+  if (people.length === 0) return;
+  await q.insertInto("task_people").values(people.map((p, i) => ({ task_id: taskId, person_id: p.id, position: (i + 1) * 1024 }))).execute();
 }
 
 async function moveIn(q: Q, id: string, input: MoveInput): Promise<boolean> {
@@ -85,7 +98,9 @@ export class KyselyTaskRepository implements TaskRepository {
     const id = await this.db.transaction().execute(async (trx) => {
       const cols = await trx.selectFrom("columns").selectAll().where("board_id", "=", input.boardId).orderBy("position").execute();
       if (cols.length === 0) throw new Error("Quadro sem colunas");
-      const col = (input.columnId ? cols.find((c) => c.id === input.columnId) : cols.find((c) => !bool(c.is_done))) ?? cols[0];
+      // AC-10 / decisão 0016: sem coluna, a primeira não concluída que não seja a Bloqueada; só cai nela se não houver outra
+      const fallback = cols.find((c) => !bool(c.is_done) && !bool(c.is_blocked)) ?? cols.find((c) => !bool(c.is_done));
+      const col = (input.columnId ? cols.find((c) => c.id === input.columnId) : fallback) ?? cols[0];
       const counter = await trx.updateTable("board_counters").set((eb) => ({ next_number: eb("next_number", "+", 1) }))
         .where("board_id", "=", input.boardId).returning("next_number").executeTakeFirst();
       if (!counter) throw new Error("Contador do quadro não encontrado");
@@ -101,6 +116,7 @@ export class KyselyTaskRepository implements TaskRepository {
       }).execute();
       const tags = [...new Set((input.tags ?? []).map((t) => t.trim()).filter(Boolean))];
       if (tags.length) await trx.insertInto("task_tags").values(tags.map((tag) => ({ task_id: taskId, tag }))).execute();
+      await linkPeople(trx, taskId, input.people ?? []);
       const items = input.checklist ?? [];
       if (items.length) {
         await trx.insertInto("checklist_items").values(items.map((c, i) => ({
@@ -131,6 +147,10 @@ export class KyselyTaskRepository implements TaskRepository {
         await trx.deleteFrom("task_tags").where("task_id", "=", id).execute();
         const tags = [...new Set(patch.tags.map((x) => x.trim()).filter(Boolean))];
         if (tags.length) await trx.insertInto("task_tags").values(tags.map((tag) => ({ task_id: id, tag }))).execute();
+      }
+      if (patch.people) {
+        await trx.deleteFrom("task_people").where("task_id", "=", id).execute();
+        await linkPeople(trx, id, patch.people);
       }
       if (patch.checklist) {
         await trx.deleteFrom("checklist_items").where("task_id", "=", id).execute();

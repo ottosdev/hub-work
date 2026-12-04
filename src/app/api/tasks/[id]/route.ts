@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { body, handle, json, notFound, type Ctx } from "@/server/http";
 import { getRepositories } from "@/server/repositories";
-import { dueSchema } from "@/server/schemas";
+import { dueSchema, peopleSchema } from "@/server/schemas";
 
 const patchSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
@@ -11,6 +11,7 @@ const patchSchema = z.object({
   due: dueSchema.optional(),
   columnId: z.string().min(1).optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(12).optional(),
+  people: peopleSchema.optional(),
   checklist: z.array(z.object({ id: z.string().optional(), text: z.string().trim().min(1).max(200), done: z.boolean() })).max(50).optional(),
 });
 
